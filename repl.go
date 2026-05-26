@@ -41,6 +41,11 @@ var commands = map[string]cliCommand{
 		description: "Displays the names and locations of the next 20 location areas in the Pokemon world.",
 		callback: commandMap,
 	},
+	"mapb": {
+		name: "mapb",
+		description: "Displays the names and locations of the previous 20 location areas in the Pokemon world.",
+		callback: commandMapb,
+	},
 }
 
 func runCommand(input string, cfg *commandConfig) error {
@@ -92,16 +97,7 @@ func commandHelp(cfg *commandConfig) error {
 	return nil
 }
 
-func commandMap(cfg *commandConfig) error {
-	// It displays the names of 20 location areas in the Pokemon world. 
-	// Each subsequent call to map should display the next 20 locations, and so on.
-	// This will be how we explore the Pokemon world.
-	req := LocationAreaRequest{
-		Offset: 0,
-		Limit: 20,
-		Url: cfg.nextLocationAreaUrl,
-	}
-
+func mapHelper(cfg *commandConfig, req LocationAreaRequest) error {
 	locationAreas, err := GetLocationAreas(req)
 
 	if err != nil {
@@ -116,4 +112,24 @@ func commandMap(cfg *commandConfig) error {
 	}
 
 	return nil
+}
+
+func commandMap(cfg *commandConfig) error {
+	req := LocationAreaRequest{
+		Offset: 0,
+		Limit: 20,
+		Url: cfg.nextLocationAreaUrl,
+	}
+
+	return mapHelper(cfg, req)
+}
+
+func commandMapb(cfg *commandConfig) error {
+	req := LocationAreaRequest{
+		Offset: 0,
+		Limit: 20,
+		Url: cfg.prevLocationAreaUrl,
+	}
+
+	return mapHelper(cfg, req)
 }
