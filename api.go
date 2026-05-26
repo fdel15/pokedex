@@ -2,11 +2,16 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 )
 
+// Errors
+var (
+	PokeDexServerError = errors.New("Internal server error from PokeDexApi")
+)
 
 // Location Areas
 const API_LOCATION_AREA = "https://pokeapi.co/api/v2/location-area"
@@ -49,15 +54,18 @@ func GetLocationAreas(req LocationAreaRequest) (LocationAreaResponse, error) {
 	url := req.Url
 
 	if url == "" {
-		url = fmt.Sprintf("%s?offset=%s&limit=%s", API_LOCATION_AREA, req.Offset, req.Limit)
+		url = fmt.Sprintf("%s?offset=%d&limit=%d", API_LOCATION_AREA, req.Offset, req.Limit)
 	}
-
 
 	resp, err := client.Get(url)
 	defer resp.Body.Close()
 
 	if err != nil {
 		return LocationAreaResponse{}, fmt.Errorf("error getting location area: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return LocationAreaResponse{}, PokeDexServerError
 	}
 
 	data, err := io.ReadAll(resp.Body)
