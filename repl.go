@@ -115,11 +115,7 @@ func mapHelper(cfg *commandConfig, req LocationAreaRequest) error {
 }
 
 func commandMap(cfg *commandConfig) error {
-	req := LocationAreaRequest{
-		Offset: 0,
-		Limit: 20,
-		Url: cfg.nextLocationAreaUrl,
-	}
+	req := LocationAreaRequest{Url: cfg.nextLocationAreaUrl}
 
 	return mapHelper(cfg, req)
 }
@@ -131,11 +127,7 @@ func commandMapb(cfg *commandConfig) error {
 		return nil
 	}
 
-	req := LocationAreaRequest{
-		Offset: 0,
-		Limit: 20,
-		Url: cfg.prevLocationAreaUrl,
-	}
+	req := LocationAreaRequest{Url: cfg.prevLocationAreaUrl}
 
 	return mapHelper(cfg, req)
 }
