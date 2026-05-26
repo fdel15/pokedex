@@ -1,0 +1,104 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestGetLocationAreas(t *testing.T) {
+	cases := []struct {
+		name string
+		input LocationAreaRequest
+		expected LocationAreaResponse
+		expectedError error
+		handler http.HandlerFunc
+	}{
+		{
+			name: "Happy path: 200 response",
+			input: LocationAreaRequest{},
+			handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(
+					`{
+						"count": 123,
+						"next": "https://pokeapi.co/api/v2/location-area?offset=20&limit=20",
+						"previous": null,
+						"results": [
+							{
+								"name": "canalave-city-area",
+								"url": "https://pokeapi.co/api/v2/location-area/1/"
+							},
+							{
+								"name": "eterna-city-area",
+								"url": "https://pokeapi.co/api/v2/location-area/2/"
+							}
+						]
+					}`,
+				))
+			}),
+			expected: LocationAreaResponse{
+				Count: 123,
+				Next: "https://pokeapi.co/api/v2/location-area?offset=20&limit=20",
+				Results: []LocationArea {
+					{
+						Name: "canalave-city-area",
+						Url: "https://pokeapi.co/api/v2/location-area/1/",
+					},
+					{
+						Name: "eterna-city-area",
+						Url: "https://pokeapi.co/api/v2/location-area/2/",
+					},
+				},
+			},
+		},
+		{
+			name: "Unhappy path: external API is down",
+			input: LocationAreaRequest{},
+			expectedError: PokeDexServerError,
+			handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request){
+				w.WriteHeader(http.StatusInternalServerError)
+			}),
+		},
+	}
+
+	for _, c := range cases {
+		server := httptest.NewServer(c.handler)
+		defer server.Close()
+
+		c.input.Url = server.URL
+		actual, err := GetLocationAreas(c.input)
+
+		if err != c.expectedError {
+			t.Errorf("unexpected error: %v", err)
+			continue
+		}
+
+		expected := c.expected
+
+		if actual.Count != expected.Count {
+			t.Errorf("failed count: expected: %d, actual: %d", expected.Count, actual.Count)
+		}
+
+		if actual.Next != expected.Next {
+			t.Errorf("failed next: expected: %s, actual: %s", expected.Next, actual.Next)
+		}
+
+		if actual.Previous != expected.Previous {
+			t.Errorf("failed previous: expected: %s, actual: %s", expected.Previous, actual.Previous)
+		}
+
+		for i := range actual.Results {
+			result := actual.Results[i]
+			expectedResult := expected.Results[i]
+
+			if result.Name != expectedResult.Name {
+				t.Errorf("failed result name: expected: %s, actual: %s", expectedResult.Name, result.Name)
+			}
+
+			if result.Url != expectedResult.Url {
+				t.Errorf("failed result url: expected; %s, actual: %s", expectedResult.Url, result.Url)
+			}
+		}
+	}
+}
