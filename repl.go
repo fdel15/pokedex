@@ -16,8 +16,13 @@ func cleanInput(input string) []string {
 type cliCommand struct {
 	name string
 	description string
-	callback func() error
+	callback func(*commandConfig) error
 	sortOrder int
+}
+
+type commandConfig struct {
+	prevLocationAreaUrl string
+	nextLocationAreaUrl string
 }
 
 var commands = map[string]cliCommand{
@@ -31,9 +36,14 @@ var commands = map[string]cliCommand{
 		description: "Exit the Pokedex",
 		callback: commandExit,
 	},
+	"map": {
+		name: "map",
+		description: "Displays the names and locations of the next 20 location areas in the Pokemon world.",
+		callback: commandMap,
+	},
 }
 
-func runCommand(input string) error {
+func runCommand(input string, cfg *commandConfig) error {
 	command, ok := commands[input]
 
 	if !ok {
@@ -43,10 +53,10 @@ func runCommand(input string) error {
 	// handled separately to prevent cycle of commandHelp referencing commands
 	// and commands having a callback for commandHelp
 	if command.name == "help" {
-		return commandHelp()
+		return commandHelp(cfg)
 	}
 
-	err := command.callback()
+	err := command.callback(cfg)
 
 	return err
 } 
@@ -65,18 +75,44 @@ func sortedCommands() []cliCommand {
 	return cmds
 }
 
-func commandExit() error {
+func commandExit(cfg *commandConfig) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp() error {
+func commandHelp(cfg *commandConfig) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Print("Usage:\n\n")
 
 	for _, cmd := range sortedCommands() {
 		fmt.Printf("%s: %s\n", cmd.name, cmd.description)
+	}
+
+	return nil
+}
+
+func commandMap(cfg *commandConfig) error {
+	// It displays the names of 20 location areas in the Pokemon world. 
+	// Each subsequent call to map should display the next 20 locations, and so on.
+	// This will be how we explore the Pokemon world.
+	req := LocationAreaRequest{
+		Offset: 0,
+		Limit: 20,
+		Url: cfg.nextLocationAreaUrl,
+	}
+
+	locationAreas, err := GetLocationAreas(req)
+
+	if err != nil {
+		return err
+	}
+
+	cfg.nextLocationAreaUrl = locationAreas.Next
+	cfg.prevLocationAreaUrl = locationAreas.Previous
+
+	for _, area := range locationAreas.Results {
+		fmt.Println(area)
 	}
 
 	return nil
