@@ -125,6 +125,12 @@ func commandMap(cfg *commandConfig) error {
 }
 
 func commandMapb(cfg *commandConfig) error {
+
+	if cfg.prevLocationAreaUrl == "" {
+		fmt.Println("you're on the first page")
+		return nil
+	}
+
 	req := LocationAreaRequest{
 		Offset: 0,
 		Limit: 20,
