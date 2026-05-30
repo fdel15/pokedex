@@ -35,12 +35,12 @@ func (pc *Cache) Add(key string, val []byte) {
 	pc.entries[key] = cacheEntry{val: val, createdAt: now}
 }
 
-func (pc *Cache) Get(key string) *cacheEntry {
+func (pc *Cache) Get(key string) (*cacheEntry, bool) {
 	entry, ok := pc.entries[key]
 
 	if !ok {
-		return nil
+		return nil, false
 	}
 
-	return &entry
+	return &entry, true
 }

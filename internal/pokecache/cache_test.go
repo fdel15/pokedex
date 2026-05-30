@@ -23,6 +23,10 @@ func TestNewCache(t *testing.T) {
 	if cache.entries == nil {
 		t.Errorf("expected entries to be initialized. got nil")
 	}
+
+	if cache.clock == nil {
+		t.Errorf("expected clock to be initialized and not nil")
+	}
 }
 
 func TestSetAndGet(t *testing.T) {
@@ -43,7 +47,11 @@ func TestSetAndGet(t *testing.T) {
 
 		cache.Add(c.key, c.val)
 
-		entry := cache.Get(c.key)
+		entry, ok := cache.Get(c.key)
+
+		if !ok {
+			t.Errorf("expected ok to be true")
+		}
 
 		if entry == nil {
 			t.Fatalf("expected entry to exist. got nil")
@@ -64,7 +72,11 @@ func TestInvalidKey(t *testing.T) {
 
 	for _, c := range cases {
 		cache := NewCache()
-		entry := cache.Get(c.key)
+		entry, ok := cache.Get(c.key)
+
+		if ok {
+			t.Errorf("expected ok to be false")
+		}
 
 		if entry != nil {
 			t.Errorf("expected entry to be nil for invalid key. got: %v", entry)
@@ -94,14 +106,14 @@ func TestCreatedAt(t *testing.T) {
 		cache.clock = cacheClock
 
 		cache.Add(c.key, c.val)
-		entry := cache.Get(c.key)
+		entry, ok := cache.Get(c.key)
 
 		// make sure entry is not nil
-		if entry == nil {
+		if entry == nil || !ok {
 			t.Fatalf("expected cache entry to exist for key %s", c.key)
 		}
 
-		// test createdAt is not nil
+		// test createdAt matches the stubbed testTime
 		if entry.createdAt != c.expected {
 			t.Errorf("incorrect createdAt. expected %v, got: %v", c.expected, entry.createdAt)
 		}
