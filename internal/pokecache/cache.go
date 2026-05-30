@@ -1,6 +1,6 @@
 package pokecache
 
-type PokeCache struct{
+type Cache struct{
 	entries map[string]cacheEntry
 }
 
@@ -8,17 +8,17 @@ type cacheEntry struct {
 	val []byte
 }
 
-func NewCache() *PokeCache {
-	return &PokeCache {
+func NewCache() *Cache {
+	return &Cache {
 		entries: make(map[string]cacheEntry),
 	}
 }
 
-func (pc *PokeCache) Add(key string, val []byte) {
+func (pc *Cache) Add(key string, val []byte) {
 	pc.entries[key] = cacheEntry{val: val}
 }
 
-func (pc *PokeCache) Get(key string) *cacheEntry {
+func (pc *Cache) Get(key string) *cacheEntry {
 	entry, ok := pc.entries[key]
 
 	if !ok {
