@@ -50,12 +50,14 @@ func (c *Cache) Get(key string) (*cacheEntry, bool) {
 }
 
 func (c *Cache) reapLoop(interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
 	for {
-		for key, entry := range c.entries {
+		<-ticker.C
+		for key, entry := range(c.entries){
 			if time.Since(entry.createdAt) > interval {
 				delete(c.entries, key)
 			}
 		}
-		time.Sleep(interval)
 	}
 }
