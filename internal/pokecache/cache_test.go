@@ -119,3 +119,16 @@ func TestCreatedAt(t *testing.T) {
 		}
 	}
 }
+
+func TestReapLoop(t *testing.T) {
+	cache := NewCache(50 * time.Millisecond)
+
+	cache.Add("deleteMe", []byte("Please"))
+	time.Sleep(60 * time.Millisecond)
+
+	_, found := cache.Get("deleteMe")
+
+	if found {
+		t.Errorf("expected entry to be deleted")
+	}
+}

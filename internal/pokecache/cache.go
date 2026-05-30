@@ -22,25 +22,40 @@ func (c cacheClock) Now() time.Time {
 	return time.Now()
 }
 
-func NewCache() *Cache {
-	return &Cache {
+func NewCache(interval ...time.Duration) *Cache {
+	cache := Cache{
 		entries: make(map[string]cacheEntry),
 		clock: cacheClock{},
 	}
+	if len(interval) > 0 {
+		go cache.reapLoop(interval[0])
+	}
+	return &cache
 }
 
-func (pc *Cache) Add(key string, val []byte) {
-	now := pc.clock.Now()
+func (c *Cache) Add(key string, val []byte) {
+	now := c.clock.Now()
 
-	pc.entries[key] = cacheEntry{val: val, createdAt: now}
+	c.entries[key] = cacheEntry{val: val, createdAt: now}
 }
 
-func (pc *Cache) Get(key string) (*cacheEntry, bool) {
-	entry, ok := pc.entries[key]
+func (c *Cache) Get(key string) (*cacheEntry, bool) {
+	entry, ok := c.entries[key]
 
 	if !ok {
 		return nil, false
 	}
 
 	return &entry, true
+}
+
+func (c *Cache) reapLoop(interval time.Duration) {
+	for {
+		for key, entry := range c.entries {
+			if time.Since(entry.createdAt) > interval {
+				delete(c.entries, key)
+			}
+		}
+		time.Sleep(interval)
+	}
 }
