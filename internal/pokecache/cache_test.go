@@ -3,6 +3,7 @@ package pokecache
 import (
 	"bytes"
 	"testing"
+	"time"
 )
 
 // should initialize a cache object and return a pointer to it
@@ -26,18 +27,18 @@ func TestNewCache(t *testing.T) {
 
 func TestSetAndGet(t *testing.T) {
 	cases := []struct {
-		key string
-		val []byte
+		key      string
+		val      []byte
 		expected cacheEntry
-	} {
-		{ 
-			key: "first_key",
-			val: []byte("cache value 1"),
+	}{
+		{
+			key:      "first_key",
+			val:      []byte("cache value 1"),
 			expected: cacheEntry{val: []byte("cache value 1")},
 		},
 	}
 
-	for _, c := range(cases) {
+	for _, c := range cases {
 		cache := NewCache()
 
 		cache.Add(c.key, c.val)
@@ -46,8 +47,8 @@ func TestSetAndGet(t *testing.T) {
 
 		if entry == nil {
 			t.Fatalf("expected entry to exist. got nil")
-		} 
-		
+		}
+
 		if !bytes.Equal(entry.val, c.expected.val) {
 			t.Errorf("expected entry to have val %v, got: %v", c.expected.val, entry.val)
 		}
@@ -58,15 +59,51 @@ func TestInvalidKey(t *testing.T) {
 	cases := []struct {
 		key string
 	}{
-		{ key: "invalid" },
+		{key: "invalid"},
 	}
 
-	for _, c := range(cases) {
+	for _, c := range cases {
 		cache := NewCache()
 		entry := cache.Get(c.key)
 
 		if entry != nil {
 			t.Errorf("expected entry to be nil for invalid key. got: %v", entry)
+		}
+	}
+}
+
+type testClock struct {
+	t time.Time
+}
+
+func (f testClock) Now() time.Time {
+	return f.t
+}
+func TestCreatedAt(t *testing.T) {
+	cases := []struct {
+		key string
+		val []byte
+		expected time.Time
+	}{
+		{ key: "testKey", val: []byte("test value"), expected: time.Now() },
+	}
+
+	for _, c := range cases {
+		cache := NewCache()
+		cacheClock := testClock{t: c.expected}
+		cache.clock = cacheClock
+
+		cache.Add(c.key, c.val)
+		entry := cache.Get(c.key)
+
+		// make sure entry is not nil
+		if entry == nil {
+			t.Fatalf("expected cache entry to exist for key %s", c.key)
+		}
+
+		// test createdAt is not nil
+		if entry.createdAt != c.expected {
+			t.Errorf("incorrect createdAt. expected %v, got: %v", c.expected, entry.createdAt)
 		}
 	}
 }
