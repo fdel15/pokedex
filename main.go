@@ -4,11 +4,15 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	// "pokedex/internal/pokecache"
+	// "time"
 )
 
-func main(){
+func main() {
 	scanner := bufio.NewScanner(os.Stdin)
-	cfg := commandConfig{}
+	cfg := commandConfig{
+		ApiClient: NewApiClient(),
+	}
 
 	for {
 		fmt.Print("Pokedex > ")
@@ -16,7 +20,7 @@ func main(){
 		userInput := cleanInput(scanner.Text())
 		if len(userInput) > 0 {
 			err := runCommand(userInput[0], &cfg)
-	
+
 			if err != nil {
 				fmt.Println(err.Error())
 			}

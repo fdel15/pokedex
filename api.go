@@ -13,8 +13,19 @@ var (
 	PokeDexServerError = errors.New("Internal server error from PokeDexApi")
 )
 
+// Api Client
+type ApiClient struct {
+	BaseUrl string
+	// todo, cache
+}
+
+func NewApiClient() *ApiClient {
+	return &ApiClient{
+		BaseUrl: "https://pokeapi.co/api/v2/",
+	}
+}
+
 // Location Areas
-const API_LOCATION_AREA = "https://pokeapi.co/api/v2/location-area"
 
 type LocationAreaResponse struct {
 	Count    int            `json:count`
@@ -49,12 +60,13 @@ func (la LocationArea) String() string {
 	return fmt.Sprintf("Name: %s, Url: %s", la.Name, la.Url)
 }
 
-func GetLocationAreas(req LocationAreaRequest) (LocationAreaResponse, error) {
+func (a *ApiClient) GetLocationAreas(req LocationAreaRequest) (LocationAreaResponse, error) {
 	client := &http.Client{}
 	url := req.Url
-
+	
 	if url == "" {
-		url = fmt.Sprintf("%s?offset=%d&limit=%d", API_LOCATION_AREA, req.Offset, req.Limit)
+		path := a.BaseUrl + "location-area"
+		url = fmt.Sprintf("%s?offset=%d&limit=%d", path, req.Offset, req.Limit)
 	}
 
 	resp, err := client.Get(url)

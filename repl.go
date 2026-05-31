@@ -21,6 +21,7 @@ type cliCommand struct {
 }
 
 type commandConfig struct {
+	ApiClient *ApiClient
 	prevLocationAreaUrl string
 	nextLocationAreaUrl string
 }
@@ -98,7 +99,7 @@ func commandHelp(cfg *commandConfig) error {
 }
 
 func mapHelper(cfg *commandConfig, req LocationAreaRequest) error {
-	locationAreas, err := GetLocationAreas(req)
+	locationAreas, err := cfg.ApiClient.GetLocationAreas(req)
 
 	if err != nil {
 		return err

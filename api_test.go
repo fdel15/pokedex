@@ -63,11 +63,12 @@ func TestGetLocationAreas(t *testing.T) {
 	}
 
 	for _, c := range cases {
+		apiClient := NewApiClient()
 		server := httptest.NewServer(c.handler)
 		defer server.Close()
 
 		c.input.Url = server.URL
-		actual, err := GetLocationAreas(c.input)
+		actual, err := apiClient.GetLocationAreas(c.input)
 
 		if err != c.expectedError {
 			t.Errorf("unexpected error: %v", err)
