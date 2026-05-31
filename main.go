@@ -4,14 +4,15 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	// "pokedex/internal/pokecache"
-	// "time"
+	"pokedex/internal/pokecache"
+	"time"
 )
 
 func main() {
 	scanner := bufio.NewScanner(os.Stdin)
 	cfg := commandConfig{
 		ApiClient: NewApiClient(),
+		Cache:     pokecache.NewCache(5000 * time.Millisecond),
 	}
 
 	for {

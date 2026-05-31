@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"os"
+	"pokedex/internal/pokecache"
 	"slices"
 	"strings"
 )
@@ -14,38 +15,39 @@ func cleanInput(input string) []string {
 }
 
 type cliCommand struct {
-	name string
+	name        string
 	description string
-	callback func(*commandConfig) error
-	sortOrder int
+	callback    func(*commandConfig) error
+	sortOrder   int
 }
 
 type commandConfig struct {
-	ApiClient *ApiClient
+	ApiClient           PokedexApi
+	Cache               *pokecache.Cache
 	prevLocationAreaUrl string
 	nextLocationAreaUrl string
 }
 
 var commands = map[string]cliCommand{
 	"help": {
-		name: "help",
+		name:        "help",
 		description: "Displays a help message",
-		sortOrder: -1, // ensures it appears first in help command
+		sortOrder:   -1, // ensures it appears first in help command
 	},
 	"exit": {
-		name: "exit",
+		name:        "exit",
 		description: "Exit the Pokedex",
-		callback: commandExit,
+		callback:    commandExit,
 	},
 	"map": {
-		name: "map",
+		name:        "map",
 		description: "Displays the names and locations of the next 20 location areas in the Pokemon world.",
-		callback: commandMap,
+		callback:    commandMap,
 	},
 	"mapb": {
-		name: "mapb",
+		name:        "mapb",
 		description: "Displays the names and locations of the previous 20 location areas in the Pokemon world.",
-		callback: commandMapb,
+		callback:    commandMapb,
 	},
 }
 
@@ -65,7 +67,7 @@ func runCommand(input string, cfg *commandConfig) error {
 	err := command.callback(cfg)
 
 	return err
-} 
+}
 
 func sortedCommands() []cliCommand {
 	cmds := make([]cliCommand, 0, len(commands))
@@ -98,7 +100,8 @@ func commandHelp(cfg *commandConfig) error {
 	return nil
 }
 
-func mapHelper(cfg *commandConfig, req LocationAreaRequest) error {
+func mapHelper(cfg *commandConfig, url string) error {
+	req := LocationAreaRequest{Url: cfg.nextLocationAreaUrl}
 	locationAreas, err := cfg.ApiClient.GetLocationAreas(req)
 
 	if err != nil {
@@ -116,19 +119,14 @@ func mapHelper(cfg *commandConfig, req LocationAreaRequest) error {
 }
 
 func commandMap(cfg *commandConfig) error {
-	req := LocationAreaRequest{Url: cfg.nextLocationAreaUrl}
-
-	return mapHelper(cfg, req)
+	return mapHelper(cfg, cfg.nextLocationAreaUrl)
 }
 
 func commandMapb(cfg *commandConfig) error {
-
 	if cfg.prevLocationAreaUrl == "" {
 		fmt.Println("you're on the first page")
 		return nil
 	}
 
-	req := LocationAreaRequest{Url: cfg.prevLocationAreaUrl}
-
-	return mapHelper(cfg, req)
+	return mapHelper(cfg, cfg.prevLocationAreaUrl)
 }

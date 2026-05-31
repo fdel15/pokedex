@@ -13,10 +13,14 @@ var (
 	PokeDexServerError = errors.New("Internal server error from PokeDexApi")
 )
 
+// Interface to make it easier to test
+type PokedexApi interface {
+	GetLocationAreas(LocationAreaRequest) (LocationAreaResponse, error)
+}
+
 // Api Client
 type ApiClient struct {
 	BaseUrl string
-	// todo, cache
 }
 
 func NewApiClient() *ApiClient {
