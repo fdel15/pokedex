@@ -8,7 +8,7 @@ import (
 type Cache struct {
 	entries map[string]cacheEntry
 	clock   Clock
-	mu      sync.Mutex
+	mu      sync.RWMutex
 }
 
 type Clock interface {
@@ -46,8 +46,8 @@ func (c *Cache) Add(key string, val []byte) {
 }
 
 func (c *Cache) Get(key string) (*cacheEntry, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	entry, ok := c.entries[key]
 
 	if !ok {
