@@ -101,7 +101,7 @@ func commandHelp(cfg *commandConfig) error {
 }
 
 func mapHelper(cfg *commandConfig, url string) error {
-	req := LocationAreaRequest{Url: cfg.nextLocationAreaUrl}
+	req := LocationAreaRequest{Url: url}
 	locationAreas, err := cfg.ApiClient.GetLocationAreas(req)
 
 	if err != nil {
