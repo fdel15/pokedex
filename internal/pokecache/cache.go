@@ -1,10 +1,14 @@
 package pokecache
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
-type Cache struct{
+type Cache struct {
 	entries map[string]cacheEntry
-	clock Clock
+	clock   Clock
+	mu      sync.Mutex
 }
 
 type Clock interface {
@@ -12,7 +16,7 @@ type Clock interface {
 }
 
 type cacheEntry struct {
-	val []byte
+	val       []byte
 	createdAt time.Time
 }
 
@@ -25,7 +29,7 @@ func (c cacheClock) Now() time.Time {
 func NewCache(interval ...time.Duration) *Cache {
 	cache := Cache{
 		entries: make(map[string]cacheEntry),
-		clock: cacheClock{},
+		clock:   cacheClock{},
 	}
 	if len(interval) > 0 {
 		go cache.reapLoop(interval[0])
@@ -34,12 +38,16 @@ func NewCache(interval ...time.Duration) *Cache {
 }
 
 func (c *Cache) Add(key string, val []byte) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	now := c.clock.Now()
 
 	c.entries[key] = cacheEntry{val: val, createdAt: now}
 }
 
 func (c *Cache) Get(key string) (*cacheEntry, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	entry, ok := c.entries[key]
 
 	if !ok {
@@ -52,12 +60,15 @@ func (c *Cache) Get(key string) (*cacheEntry, bool) {
 func (c *Cache) reapLoop(interval time.Duration) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
+	defer c.mu.Unlock()
 	for {
 		<-ticker.C
-		for key, entry := range(c.entries){
+		c.mu.Lock()
+		for key, entry := range c.entries {
 			if time.Since(entry.createdAt) > interval {
 				delete(c.entries, key)
 			}
 		}
+		c.mu.Unlock()
 	}
 }

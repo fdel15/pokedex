@@ -93,11 +93,11 @@ func (f testClock) Now() time.Time {
 }
 func TestCreatedAt(t *testing.T) {
 	cases := []struct {
-		key string
-		val []byte
+		key      string
+		val      []byte
 		expected time.Time
 	}{
-		{ key: "testKey", val: []byte("test value"), expected: time.Now() },
+		{key: "testKey", val: []byte("test value"), expected: time.Now()},
 	}
 
 	for _, c := range cases {
