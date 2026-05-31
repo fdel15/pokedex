@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"strings"
@@ -44,10 +45,16 @@ func TestCleanInput(t *testing.T) {
 }
 
 type TestApiClient struct {
-	LocationAreaResponse LocationAreaResponse
+	LocationAreaResponse      LocationAreaResponse
+	LocationAreaResponseError bool
 }
 
+var mockLocationAreaError = errors.New("mock api error for location area request")
+
 func (ta *TestApiClient) GetLocationAreas(req LocationAreaRequest) (LocationAreaResponse, error) {
+	if ta.LocationAreaResponseError {
+		return LocationAreaResponse{}, mockLocationAreaError
+	}
 	return ta.LocationAreaResponse, nil
 }
 
@@ -73,6 +80,12 @@ func TestMapHelper(t *testing.T) {
 			cfg:      &commandConfig{ApiClient: &mockApiClient},
 			expected: nil,
 		},
+		{
+			name:     "Unsuccessful API call",
+			url:      "https://fake-api-call.com",
+			cfg:      &commandConfig{ApiClient: &TestApiClient{LocationAreaResponseError: true}},
+			expected: mockLocationAreaError,
+		},
 	}
 
 	for _, c := range cases {
@@ -96,7 +109,7 @@ func TestMapHelper(t *testing.T) {
 			var buf bytes.Buffer
 			io.Copy(&buf, r)
 			got := buf.String()
-	
+
 			for _, res := range mockApiClient.LocationAreaResponse.Results {
 				locationArea := res.String()
 				if !strings.Contains(got, locationArea) {
