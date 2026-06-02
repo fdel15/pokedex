@@ -8,15 +8,15 @@ import (
 
 func TestGetLocationAreas(t *testing.T) {
 	cases := []struct {
-		name string
-		input LocationAreaRequest
-		expected LocationAreaResponse
+		name          string
+		input         LocationAreasRequest
+		expected      LocationAreasResponse
 		expectedError error
-		handler http.HandlerFunc
+		handler       http.HandlerFunc
 	}{
 		{
-			name: "Happy path: 200 response",
-			input: LocationAreaRequest{},
+			name:  "Happy path: 200 response",
+			input: LocationAreasRequest{},
 			handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(http.StatusOK)
 				w.Write([]byte(
@@ -37,26 +37,26 @@ func TestGetLocationAreas(t *testing.T) {
 					}`,
 				))
 			}),
-			expected: LocationAreaResponse{
+			expected: LocationAreasResponse{
 				Count: 123,
-				Next: "https://pokeapi.co/api/v2/location-area?offset=20&limit=20",
-				Results: []LocationArea {
+				Next:  "https://pokeapi.co/api/v2/location-area?offset=20&limit=20",
+				Results: []LocationArea{
 					{
 						Name: "canalave-city-area",
-						Url: "https://pokeapi.co/api/v2/location-area/1/",
+						Url:  "https://pokeapi.co/api/v2/location-area/1/",
 					},
 					{
 						Name: "eterna-city-area",
-						Url: "https://pokeapi.co/api/v2/location-area/2/",
+						Url:  "https://pokeapi.co/api/v2/location-area/2/",
 					},
 				},
 			},
 		},
 		{
-			name: "Unhappy path: external API is down",
-			input: LocationAreaRequest{},
+			name:          "Unhappy path: external API is down",
+			input:         LocationAreasRequest{},
 			expectedError: PokeDexServerError,
-			handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request){
+			handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(http.StatusInternalServerError)
 			}),
 		},

@@ -15,7 +15,7 @@ var (
 
 // Interface to make it easier to test
 type PokedexApi interface {
-	GetLocationAreas(LocationAreaRequest) (LocationAreaResponse, error)
+	GetLocationAreas(LocationAreasRequest) (LocationAreasResponse, error)
 }
 
 // Api Client
@@ -31,14 +31,14 @@ func NewApiClient() *ApiClient {
 
 // Location Areas
 
-type LocationAreaResponse struct {
+type LocationAreasResponse struct {
 	Count    int            `json:"count"`
 	Next     string         `json:"next"`
 	Previous string         `json:"previous"`
 	Results  []LocationArea `json:"results"`
 }
 
-func (lar LocationAreaResponse) String() string {
+func (lar LocationAreasResponse) String() string {
 	results, _ := json.MarshalIndent(lar.Results, "", " ")
 
 	return fmt.Sprintf("Count: %v, Next: %s, Previous: %s, Results: %v",
@@ -49,10 +49,10 @@ func (lar LocationAreaResponse) String() string {
 	)
 }
 
-type LocationAreaRequest struct {
-	Limit int
+type LocationAreasRequest struct {
+	Limit  int
 	Offset int
-	Url string
+	Url    string
 }
 
 type LocationArea struct {
@@ -64,38 +64,38 @@ func (la LocationArea) String() string {
 	return fmt.Sprintf("Name: %s, Url: %s", la.Name, la.Url)
 }
 
-func (a *ApiClient) GetLocationAreas(req LocationAreaRequest) (LocationAreaResponse, error) {
+func (a *ApiClient) GetLocationAreas(req LocationAreasRequest) (LocationAreasResponse, error) {
 	client := &http.Client{}
 	url := req.Url
-	
+
 	if url == "" {
 		path := a.BaseUrl + "location-area"
 		url = fmt.Sprintf("%s?offset=%d&limit=%d", path, req.Offset, req.Limit)
 	}
 
 	resp, err := client.Get(url)
-	
+
 	if err != nil {
-		return LocationAreaResponse{}, fmt.Errorf("error getting location area: %w", err)
+		return LocationAreasResponse{}, fmt.Errorf("error getting location area: %w", err)
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return LocationAreaResponse{}, PokeDexServerError
+		return LocationAreasResponse{}, PokeDexServerError
 	}
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return LocationAreaResponse{}, fmt.Errorf("error unmarshalling location area: %w", err)
+		return LocationAreasResponse{}, fmt.Errorf("error unmarshalling location area: %w", err)
 	}
 
-	var locationAreas LocationAreaResponse
-	
+	var locationAreas LocationAreasResponse
+
 	err = json.Unmarshal(data, &locationAreas)
 
 	if err != nil {
-		return LocationAreaResponse{}, fmt.Errorf("error unmarshalling location area: %w", err)
+		return LocationAreasResponse{}, fmt.Errorf("error unmarshalling location area: %w", err)
 	}
 
 	return locationAreas, nil

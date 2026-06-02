@@ -47,21 +47,21 @@ func TestCleanInput(t *testing.T) {
 }
 
 type TestApiClient struct {
-	LocationAreaResponse      LocationAreaResponse
-	LocationAreaResponseError bool
+	LocationAreasResponse      LocationAreasResponse
+	LocationAreasResponseError bool
 }
 
 var mockLocationAreaError = errors.New("mock api error for location area request")
 
-func (ta *TestApiClient) GetLocationAreas(req LocationAreaRequest) (LocationAreaResponse, error) {
-	if ta.LocationAreaResponseError {
-		return LocationAreaResponse{}, mockLocationAreaError
+func (ta *TestApiClient) GetLocationAreas(req LocationAreasRequest) (LocationAreasResponse, error) {
+	if ta.LocationAreasResponseError {
+		return LocationAreasResponse{}, mockLocationAreaError
 	}
-	return ta.LocationAreaResponse, nil
+	return ta.LocationAreasResponse, nil
 }
 
 func TestMapHelper(t *testing.T) {
-	mockApiResponse := LocationAreaResponse{
+	mockApiResponse := LocationAreasResponse{
 		Next:     "next-url",
 		Previous: "prev-url",
 		Results: []LocationArea{
@@ -70,7 +70,7 @@ func TestMapHelper(t *testing.T) {
 		},
 	}
 
-	mockCachedResponse := LocationAreaResponse{
+	mockCachedResponse := LocationAreasResponse{
 		Next:     "cached-next-url",
 		Previous: "cached-prev-url",
 		Results: []LocationArea{
@@ -80,14 +80,14 @@ func TestMapHelper(t *testing.T) {
 		},
 	}
 	mockUrl := "https://fake-api-call.com"
-	mockApiClient := TestApiClient{LocationAreaResponse: mockApiResponse}
+	mockApiClient := TestApiClient{LocationAreasResponse: mockApiResponse}
 
 	cases := []struct {
 		name             string
 		url              string
 		cfg              *commandConfig
 		cache_hit        bool
-		expectedResponse LocationAreaResponse
+		expectedResponse LocationAreasResponse
 		expectedError    error
 	}{
 		{
@@ -99,15 +99,15 @@ func TestMapHelper(t *testing.T) {
 		{
 			name:          "Unsuccessful API call",
 			url:           mockUrl,
-			cfg:           &commandConfig{ApiClient: &TestApiClient{LocationAreaResponseError: true}, Cache: pokecache.NewCache()},
+			cfg:           &commandConfig{ApiClient: &TestApiClient{LocationAreasResponseError: true}, Cache: pokecache.NewCache()},
 			expectedError: mockLocationAreaError,
 		},
 		{
-			name:      "Successful Cache hit",
-			url:       mockUrl,
-			cfg:       &commandConfig{ApiClient: &mockApiClient, Cache: pokecache.NewCache()},
-			cache_hit: true,
-			expectedResponse:  mockCachedResponse,
+			name:             "Successful Cache hit",
+			url:              mockUrl,
+			cfg:              &commandConfig{ApiClient: &mockApiClient, Cache: pokecache.NewCache()},
+			cache_hit:        true,
+			expectedResponse: mockCachedResponse,
 		},
 	}
 
@@ -161,11 +161,11 @@ func TestMapHelper(t *testing.T) {
 		}
 
 		if c.cfg.nextLocationAreaUrl != c.expectedResponse.Next {
-			t.Errorf("failed: %s\nexpected next location area url to equal: %s, got: %s", c.name, mockApiClient.LocationAreaResponse.Next, c.cfg.nextLocationAreaUrl)
+			t.Errorf("failed: %s\nexpected next location area url to equal: %s, got: %s", c.name, mockApiClient.LocationAreasResponse.Next, c.cfg.nextLocationAreaUrl)
 		}
 
 		if c.cfg.prevLocationAreaUrl != c.expectedResponse.Previous {
-			t.Errorf("failed: %s\nexpected previous location area url to equal: %s, got: %s", c.name, mockApiClient.LocationAreaResponse.Previous, c.cfg.prevLocationAreaUrl)
+			t.Errorf("failed: %s\nexpected previous location area url to equal: %s, got: %s", c.name, mockApiClient.LocationAreasResponse.Previous, c.cfg.prevLocationAreaUrl)
 		}
 
 		_, ok := c.cfg.Cache.Get(c.url)

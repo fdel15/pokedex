@@ -101,8 +101,8 @@ func commandHelp(cfg *commandConfig) error {
 	return nil
 }
 
-func mapHelper(cfg *commandConfig, url string) (LocationAreaResponse, error) {
-	var locationAreas LocationAreaResponse
+func mapHelper(cfg *commandConfig, url string) (LocationAreasResponse, error) {
+	var locationAreas LocationAreasResponse
 	var err error
 
 	// check if url exists in cache
@@ -111,12 +111,12 @@ func mapHelper(cfg *commandConfig, url string) (LocationAreaResponse, error) {
 	if ok {
 		err = json.Unmarshal(cached.Val, &locationAreas)
 	} else {
-		req := LocationAreaRequest{Url: url}
+		req := LocationAreasRequest{Url: url}
 		locationAreas, err = cfg.ApiClient.GetLocationAreas(req)
 	}
 
 	if err != nil {
-		return LocationAreaResponse{}, err
+		return LocationAreasResponse{}, err
 	}
 
 	cacheValue, err := json.Marshal(locationAreas)
