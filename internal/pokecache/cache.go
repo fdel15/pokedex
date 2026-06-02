@@ -16,8 +16,8 @@ type Clock interface {
 }
 
 type cacheEntry struct {
-	val       []byte
-	createdAt time.Time
+	Val       []byte
+	CreatedAt time.Time
 }
 
 type cacheClock struct{}
@@ -42,7 +42,7 @@ func (c *Cache) Add(key string, val []byte) {
 	defer c.mu.Unlock()
 	now := c.clock.Now()
 
-	c.entries[key] = cacheEntry{val: val, createdAt: now}
+	c.entries[key] = cacheEntry{Val: val, CreatedAt: now}
 }
 
 func (c *Cache) Get(key string) (*cacheEntry, bool) {
@@ -65,7 +65,7 @@ func (c *Cache) reapLoop(interval time.Duration) {
 		<-ticker.C
 		c.mu.Lock()
 		for key, entry := range c.entries {
-			if time.Since(entry.createdAt) > interval {
+			if time.Since(entry.CreatedAt) > interval {
 				delete(c.entries, key)
 			}
 		}

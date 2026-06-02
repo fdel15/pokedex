@@ -6,13 +6,6 @@ import (
 	"time"
 )
 
-// should initialize a cache object and return a pointer to it
-// cache should be a map[string]
-// requirements:
-//.   created_at
-//.   val
-//.   mutex
-
 func TestNewCache(t *testing.T) {
 	cache := NewCache()
 
@@ -38,7 +31,7 @@ func TestSetAndGet(t *testing.T) {
 		{
 			key:      "first_key",
 			val:      []byte("cache value 1"),
-			expected: cacheEntry{val: []byte("cache value 1")},
+			expected: cacheEntry{Val: []byte("cache value 1")},
 		},
 	}
 
@@ -57,8 +50,8 @@ func TestSetAndGet(t *testing.T) {
 			t.Fatalf("expected entry to exist. got nil")
 		}
 
-		if !bytes.Equal(entry.val, c.expected.val) {
-			t.Errorf("expected entry to have val %v, got: %v", c.expected.val, entry.val)
+		if !bytes.Equal(entry.Val, c.expected.Val) {
+			t.Errorf("expected entry to have val %v, got: %v", c.expected.Val, entry.Val)
 		}
 	}
 }
@@ -114,8 +107,8 @@ func TestCreatedAt(t *testing.T) {
 		}
 
 		// test createdAt matches the stubbed testTime
-		if entry.createdAt != c.expected {
-			t.Errorf("incorrect createdAt. expected %v, got: %v", c.expected, entry.createdAt)
+		if entry.CreatedAt != c.expected {
+			t.Errorf("incorrect createdAt. expected %v, got: %v", c.expected, entry.CreatedAt)
 		}
 	}
 }
