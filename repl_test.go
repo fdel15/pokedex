@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
+	"pokedex/internal/pokecache"
 	"strings"
 	"testing"
 )
@@ -67,24 +69,45 @@ func TestMapHelper(t *testing.T) {
 			{Name: "fake-result-2", Url: "fake url2"},
 		},
 	}
+
+	mockCachedResponse := LocationAreaResponse{
+		Next:     "cached-next-url",
+		Previous: "cached-prev-url",
+		Results: []LocationArea{
+			{Name: "cached-result-1", Url: "cache url1"},
+			{Name: "cached-result-2", Url: "cache url2"},
+			{Name: "cached-result-3", Url: "cache url3"},
+		},
+	}
+	mockUrl := "https://fake-api-call.com"
 	mockApiClient := TestApiClient{LocationAreaResponse: mockApiResponse}
+
 	cases := []struct {
-		name     string
-		url      string
-		cfg      *commandConfig
-		expected error
+		name             string
+		url              string
+		cfg              *commandConfig
+		cache_hit        bool
+		expectedResponse LocationAreaResponse
+		expectedError    error
 	}{
 		{
-			name:     "Successful API call",
-			url:      "https://fake-api-call.com",
-			cfg:      &commandConfig{ApiClient: &mockApiClient},
-			expected: nil,
+			name:             "Successful API call",
+			url:              mockUrl,
+			cfg:              &commandConfig{ApiClient: &mockApiClient, Cache: pokecache.NewCache()},
+			expectedResponse: mockApiResponse,
 		},
 		{
-			name:     "Unsuccessful API call",
-			url:      "https://fake-api-call.com",
-			cfg:      &commandConfig{ApiClient: &TestApiClient{LocationAreaResponseError: true}},
-			expected: mockLocationAreaError,
+			name:          "Unsuccessful API call",
+			url:           mockUrl,
+			cfg:           &commandConfig{ApiClient: &TestApiClient{LocationAreaResponseError: true}, Cache: pokecache.NewCache()},
+			expectedError: mockLocationAreaError,
+		},
+		{
+			name:      "Successful Cache hit",
+			url:       mockUrl,
+			cfg:       &commandConfig{ApiClient: &mockApiClient, Cache: pokecache.NewCache()},
+			cache_hit: true,
+			expectedResponse:  mockCachedResponse,
 		},
 	}
 
@@ -94,37 +117,61 @@ func TestMapHelper(t *testing.T) {
 		r, w, _ := os.Pipe()
 		os.Stdout = w
 
+		if c.cache_hit {
+			val, err := json.Marshal(c.expectedResponse)
+
+			if err != nil {
+				t.Fatalf("failed: %s\nerror marshaling cache", c.name)
+			}
+			c.cfg.Cache.Add(c.url, val)
+		}
+
 		// call function
-		actual := mapHelper(c.cfg, c.url)
+		actual, err := mapHelper(c.cfg, c.url)
 		// Restore and Read
 		w.Close()
 		os.Stdout = old
 
-		if actual != c.expected {
-			t.Errorf("expected mapHelper to return :%v, got: %v", c.expected, actual)
+		if err != c.expectedError {
+			t.Fatalf("failed: %s\nunexpected error from mapHelper. expectted: %v, got: %v", c.name, c.expectedError, err)
 		}
 
 		// happy path, no error returned
-		if actual == nil {
-			var buf bytes.Buffer
-			io.Copy(&buf, r)
-			got := buf.String()
+		var buf bytes.Buffer
+		io.Copy(&buf, r)
+		got := buf.String()
 
-			for _, res := range mockApiClient.LocationAreaResponse.Results {
-				locationArea := res.String()
-				if !strings.Contains(got, locationArea) {
-					t.Errorf("expected output to contain: %s, actual: %s", locationArea, got)
-				}
+		expectedResults := c.expectedResponse.Results
+
+		if len(expectedResults) != len(actual.Results) {
+			t.Fatalf("failed: %s\nexpected to return %d areas, got: %d", c.name, len(expectedResults), len(actual.Results))
+		}
+
+		for i, res := range actual.Results {
+			locationArea := res.String()
+			expectedArea := expectedResults[i].String()
+
+			if locationArea != expectedArea {
+				t.Errorf("failed: %s\nexpected: %s, got: %s", c.name, expectedArea, locationArea)
 			}
 
-			if c.cfg.nextLocationAreaUrl != mockApiClient.LocationAreaResponse.Next {
-				t.Errorf("expected next location area url to equal: %s, got: %s", mockApiClient.LocationAreaResponse.Next, c.cfg.nextLocationAreaUrl)
-			}
-
-			if c.cfg.prevLocationAreaUrl != mockApiClient.LocationAreaResponse.Previous {
-				t.Errorf("expected previous location area url to equal: %s, got: %s", mockApiClient.LocationAreaResponse.Previous, c.cfg.prevLocationAreaUrl)
+			if !strings.Contains(got, locationArea) {
+				t.Errorf("failed: %s\nexpected output to contain: %s, actual: %s", c.name, locationArea, got)
 			}
 		}
 
+		if c.cfg.nextLocationAreaUrl != c.expectedResponse.Next {
+			t.Errorf("failed: %s\nexpected next location area url to equal: %s, got: %s", c.name, mockApiClient.LocationAreaResponse.Next, c.cfg.nextLocationAreaUrl)
+		}
+
+		if c.cfg.prevLocationAreaUrl != c.expectedResponse.Previous {
+			t.Errorf("failed: %s\nexpected previous location area url to equal: %s, got: %s", c.name, mockApiClient.LocationAreaResponse.Previous, c.cfg.prevLocationAreaUrl)
+		}
+
+		_, ok := c.cfg.Cache.Get(c.url)
+
+		if !ok && c.expectedError == nil {
+			t.Errorf("failed: %s\nexpected url to exist in cache", c.name)
+		}
 	}
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"os"
 	"pokedex/internal/pokecache"
@@ -100,12 +101,28 @@ func commandHelp(cfg *commandConfig) error {
 	return nil
 }
 
-func mapHelper(cfg *commandConfig, url string) error {
-	req := LocationAreaRequest{Url: url}
-	locationAreas, err := cfg.ApiClient.GetLocationAreas(req)
+func mapHelper(cfg *commandConfig, url string) (LocationAreaResponse, error) {
+	var locationAreas LocationAreaResponse
+	var err error
+
+	// check if url exists in cache
+	cached, ok := cfg.Cache.Get(url)
+
+	if ok {
+		err = json.Unmarshal(cached.Val, &locationAreas)
+	} else {
+		req := LocationAreaRequest{Url: url}
+		locationAreas, err = cfg.ApiClient.GetLocationAreas(req)
+	}
 
 	if err != nil {
-		return err
+		return LocationAreaResponse{}, err
+	}
+
+	cacheValue, err := json.Marshal(locationAreas)
+
+	if err == nil {
+		cfg.Cache.Add(url, cacheValue)
 	}
 
 	cfg.nextLocationAreaUrl = locationAreas.Next
@@ -115,11 +132,13 @@ func mapHelper(cfg *commandConfig, url string) error {
 		fmt.Println(area)
 	}
 
-	return nil
+	return locationAreas, nil
 }
 
 func commandMap(cfg *commandConfig) error {
-	return mapHelper(cfg, cfg.nextLocationAreaUrl)
+	_, err := mapHelper(cfg, cfg.nextLocationAreaUrl)
+
+	return err
 }
 
 func commandMapb(cfg *commandConfig) error {
@@ -128,5 +147,7 @@ func commandMapb(cfg *commandConfig) error {
 		return nil
 	}
 
-	return mapHelper(cfg, cfg.prevLocationAreaUrl)
+	_, err := mapHelper(cfg, cfg.prevLocationAreaUrl)
+
+	return err
 }
