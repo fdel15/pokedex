@@ -32,10 +32,10 @@ func NewApiClient() *ApiClient {
 // Location Areas
 
 type LocationAreaResponse struct {
-	Count    int            `json:count`
-	Next     string         `json:next`
-	Previous string         `json:previous`
-	Results  []LocationArea `json:results`
+	Count    int            `json:"count"`
+	Next     string         `json:"next"`
+	Previous string         `json:"previous"`
+	Results  []LocationArea `json:"results"`
 }
 
 func (lar LocationAreaResponse) String() string {
@@ -74,11 +74,12 @@ func (a *ApiClient) GetLocationAreas(req LocationAreaRequest) (LocationAreaRespo
 	}
 
 	resp, err := client.Get(url)
-	defer resp.Body.Close()
-
+	
 	if err != nil {
 		return LocationAreaResponse{}, fmt.Errorf("error getting location area: %w", err)
 	}
+
+	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		return LocationAreaResponse{}, PokeDexServerError
