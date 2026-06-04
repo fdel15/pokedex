@@ -121,21 +121,30 @@ func TestGetLocationArea(t *testing.T) {
 	}
 
 	cases := []struct {
-		description   string
-		name          string
+		name   string
+		input          string
 		expected      LocationAreaResponse
 		expectedError error
 		handler       http.HandlerFunc
 	}{
 		{
-			description: "Happy Path - 200 response",
-			name:        "fake-location-area",
+			name: "Happy Path - 200 response",
+			input:        "fake-location-area",
 			expected:    mockLocationAreaResponse,
 			handler: http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 				w.WriteHeader(http.StatusOK)
 				w.Write(data)
 			}),
 		},
+		{
+			name: "Invalid Location - Not a 200 resposne",
+			input:        "fake-location-area",
+			expectedError:  PokeDexServerError,
+			handler: http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.WriteHeader(http.StatusInternalServerError)
+			}),
+		},
+
 	}
 
 	for _, c := range cases {
@@ -144,19 +153,19 @@ func TestGetLocationArea(t *testing.T) {
 		defer server.Close()
 		apiClient.BaseUrl = server.URL + "/"
 
-		actual, err := apiClient.GetLocationArea(c.name)
+		actual, err := apiClient.GetLocationArea(c.input)
 
 		if err != c.expectedError {
-			t.Errorf("unexpected error: %v", err)
+			t.Errorf("failed result: %s\nunexpected error: %v", c.name, err)
 			continue
 		}
 
 		if actual.Name != c.expected.Name {
-			t.Errorf("expected Name: %s, got: %s", c.expected.Name, actual.Name)
+			t.Errorf("failed result: %s\nexpected Name: %s, got: %s", c.name, c.expected.Name, actual.Name)
 		}
 
 		if len(actual.PokemonEncounters) != len(c.expected.PokemonEncounters) {
-			t.Errorf("expected %d PokemonEncounters, got: %d", len(c.expected.PokemonEncounters), len(actual.PokemonEncounters))
+			t.Errorf("failed result: %s\nexpected %d PokemonEncounters, got: %d", c.name, len(c.expected.PokemonEncounters), len(actual.PokemonEncounters))
 		}
 	}
 }

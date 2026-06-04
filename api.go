@@ -143,6 +143,10 @@ func (a *ApiClient) GetLocationArea(location string) (LocationAreaResponse, erro
 		return LocationAreaResponse{}, fmt.Errorf("error getting location area %s: %w", location, err)
 	}
 
+	if resp.StatusCode != http.StatusOK {
+		return LocationAreaResponse{}, PokeDexServerError
+	}
+
 	defer resp.Body.Close()
 
 	data, err := io.ReadAll(resp.Body)
@@ -150,8 +154,6 @@ func (a *ApiClient) GetLocationArea(location string) (LocationAreaResponse, erro
 	if err != nil {
 		return LocationAreaResponse{}, fmt.Errorf("error reading data: %w", err)
 	}
-
-	fmt.Println(string(data))
 
 	var result LocationAreaResponse
 
