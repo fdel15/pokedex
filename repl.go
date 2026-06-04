@@ -18,7 +18,7 @@ func cleanInput(input string) []string {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*commandConfig) error
+	callback    func(*commandConfig, []string) error
 	sortOrder   int
 }
 
@@ -40,6 +40,11 @@ var commands = map[string]cliCommand{
 		description: "Exit the Pokedex",
 		callback:    commandExit,
 	},
+	"explore": {
+		name:        "explore",
+		description: "List all Pokemon in an area",
+		callback:    commandExplore,
+	},
 	"map": {
 		name:        "map",
 		description: "Displays the names and locations of the next 20 location areas in the Pokemon world.",
@@ -52,7 +57,7 @@ var commands = map[string]cliCommand{
 	},
 }
 
-func runCommand(input string, cfg *commandConfig) error {
+func runCommand(input string, args []string, cfg *commandConfig) error {
 	command, ok := commands[input]
 
 	if !ok {
@@ -62,10 +67,10 @@ func runCommand(input string, cfg *commandConfig) error {
 	// handled separately to prevent cycle of commandHelp referencing commands
 	// and commands having a callback for commandHelp
 	if command.name == "help" {
-		return commandHelp(cfg)
+		return commandHelp(cfg, args)
 	}
 
-	err := command.callback(cfg)
+	err := command.callback(cfg, args)
 
 	return err
 }
@@ -84,13 +89,33 @@ func sortedCommands() []cliCommand {
 	return cmds
 }
 
-func commandExit(cfg *commandConfig) error {
+func commandExit(cfg *commandConfig, args []string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(cfg *commandConfig) error {
+func commandExplore(cfg *commandConfig, args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("need to provide a location to explore")
+	}
+	
+	location := args[0]
+
+	resp, err := cfg.ApiClient.GetLocationArea(location)
+
+	if err != nil {
+		return fmt.Errorf("error getting location data: %w", err)
+	}
+
+	for _, encounter := range(resp.PokemonEncounters) {
+		fmt.Println(encounter.Pokemon.Name)
+	}
+
+	return nil
+}
+
+func commandHelp(cfg *commandConfig, args []string) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Print("Usage:\n\n")
 
@@ -135,13 +160,13 @@ func mapHelper(cfg *commandConfig, url string) (LocationAreasResponse, error) {
 	return locationAreas, nil
 }
 
-func commandMap(cfg *commandConfig) error {
+func commandMap(cfg *commandConfig, args []string) error {
 	_, err := mapHelper(cfg, cfg.nextLocationAreaUrl)
 
 	return err
 }
 
-func commandMapb(cfg *commandConfig) error {
+func commandMapb(cfg *commandConfig, args []string) error {
 	if cfg.prevLocationAreaUrl == "" {
 		fmt.Println("you're on the first page")
 		return nil

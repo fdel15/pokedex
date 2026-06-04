@@ -20,7 +20,7 @@ func main() {
 		scanner.Scan()
 		userInput := cleanInput(scanner.Text())
 		if len(userInput) > 0 {
-			err := runCommand(userInput[0], &cfg)
+			err := runCommand(userInput[0], userInput[1:], &cfg)
 
 			if err != nil {
 				fmt.Println(err.Error())

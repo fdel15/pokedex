@@ -16,6 +16,7 @@ var (
 // Interface to make it easier to test
 type PokedexApi interface {
 	GetLocationAreas(LocationAreasRequest) (LocationAreasResponse, error)
+	GetLocationArea(string) (LocationAreaResponse, error)
 }
 
 // Api Client
