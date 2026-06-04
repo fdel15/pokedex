@@ -64,6 +64,38 @@ func (la LocationArea) String() string {
 	return fmt.Sprintf("Name: %s, Url: %s", la.Name, la.Url)
 }
 
+type NamedApiResource struct {
+	Name string
+	Url  string
+}
+
+type LocationAreaResponse struct {
+	Id                int                `json:"id"`
+	Name              string             `json:"name"`
+	GameIndex         int                `json:"game_index"`
+	Location          NamedApiResource   `json:"location"`
+	PokemonEncounters []PokemonEncounter `json:"pokemon_encounters"`
+}
+
+type PokemonEncounter struct {
+	Pokemon        NamedApiResource
+	VersionDetails []VersionEncounterDetail
+}
+
+type VersionEncounterDetail struct {
+	Version          NamedApiResource
+	MaxChance        int
+	EncounterDetails []Encounter
+}
+
+type Encounter struct {
+	MinLevel        int
+	MaxLevel        int
+	ConditionValues []NamedApiResource
+	Chance          int
+	Method          NamedApiResource
+}
+
 func (a *ApiClient) GetLocationAreas(req LocationAreasRequest) (LocationAreasResponse, error) {
 	client := &http.Client{}
 	url := req.Url
@@ -99,4 +131,35 @@ func (a *ApiClient) GetLocationAreas(req LocationAreasRequest) (LocationAreasRes
 	}
 
 	return locationAreas, nil
+}
+
+func (a *ApiClient) GetLocationArea(location string) (LocationAreaResponse, error) {
+	client := &http.Client{}
+	url := a.BaseUrl + "location-area/" + location
+
+	resp, err := client.Get(url)
+
+	if err != nil {
+		return LocationAreaResponse{}, fmt.Errorf("error getting location area %s: %w", location, err)
+	}
+
+	defer resp.Body.Close()
+
+	data, err := io.ReadAll(resp.Body)
+
+	if err != nil {
+		return LocationAreaResponse{}, fmt.Errorf("error reading data: %w", err)
+	}
+
+	fmt.Println(string(data))
+
+	var result LocationAreaResponse
+
+	err = json.Unmarshal(data, &result)
+
+	if err != nil {
+		return LocationAreaResponse{}, fmt.Errorf("error unmarshalling data: %w", err)
+	}
+
+	return result, nil
 }

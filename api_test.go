@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 )
 
@@ -100,6 +102,61 @@ func TestGetLocationAreas(t *testing.T) {
 			if result.Url != expectedResult.Url {
 				t.Errorf("failed result url: expected; %s, actual: %s", expectedResult.Url, result.Url)
 			}
+		}
+	}
+}
+
+func TestGetLocationArea(t *testing.T) {
+	data, err := os.ReadFile("testdata/api/location_area_stub.json")
+
+	if err != nil {
+		t.Fatalf("error reading testdata: %v", err)
+	}
+
+	var mockLocationAreaResponse LocationAreaResponse
+	err = json.Unmarshal(data, &mockLocationAreaResponse)
+
+	if err != nil {
+		t.Fatalf("error unmarshaling testdata: %v", err)
+	}
+
+	cases := []struct {
+		description   string
+		name          string
+		expected      LocationAreaResponse
+		expectedError error
+		handler       http.HandlerFunc
+	}{
+		{
+			description: "Happy Path - 200 response",
+			name:        "fake-location-area",
+			expected:    mockLocationAreaResponse,
+			handler: http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.WriteHeader(http.StatusOK)
+				w.Write(data)
+			}),
+		},
+	}
+
+	for _, c := range cases {
+		apiClient := NewApiClient()
+		server := httptest.NewServer(c.handler)
+		defer server.Close()
+		apiClient.BaseUrl = server.URL + "/"
+
+		actual, err := apiClient.GetLocationArea(c.name)
+
+		if err != c.expectedError {
+			t.Errorf("unexpected error: %v", err)
+			continue
+		}
+
+		if actual.Name != c.expected.Name {
+			t.Errorf("expected Name: %s, got: %s", c.expected.Name, actual.Name)
+		}
+
+		if len(actual.PokemonEncounters) != len(c.expected.PokemonEncounters) {
+			t.Errorf("expected %d PokemonEncounters, got: %d", len(c.expected.PokemonEncounters), len(actual.PokemonEncounters))
 		}
 	}
 }
