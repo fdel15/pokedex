@@ -47,6 +47,7 @@ func TestCleanInput(t *testing.T) {
 }
 
 type TestApiClient struct {
+	LocationAreaResponse       LocationAreaResponse
 	LocationAreasResponse      LocationAreasResponse
 	LocationAreasResponseError bool
 }
@@ -58,6 +59,10 @@ func (ta *TestApiClient) GetLocationAreas(req LocationAreasRequest) (LocationAre
 		return LocationAreasResponse{}, mockLocationAreaError
 	}
 	return ta.LocationAreasResponse, nil
+}
+
+func (ta *TestApiClient) GetLocationArea(s string) (LocationAreaResponse, error) {
+	return ta.LocationAreaResponse, nil
 }
 
 func TestMapHelper(t *testing.T) {
@@ -175,4 +180,3 @@ func TestMapHelper(t *testing.T) {
 		}
 	}
 }
-
