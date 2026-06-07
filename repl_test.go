@@ -50,6 +50,7 @@ type TestApiClient struct {
 	LocationAreaResponse       LocationAreaResponse
 	LocationAreasResponse      LocationAreasResponse
 	LocationAreasResponseError bool
+	PokemonResponse            PokemonResponse
 }
 
 var mockLocationAreaError = errors.New("mock api error for location area request")
@@ -63,6 +64,10 @@ func (ta *TestApiClient) GetLocationAreas(req LocationAreasRequest) (LocationAre
 
 func (ta *TestApiClient) GetLocationArea(s string) (LocationAreaResponse, error) {
 	return ta.LocationAreaResponse, nil
+}
+
+func (ta *TestApiClient) GetPokemon(s string) (PokemonResponse, error) {
+	return ta.PokemonResponse, nil
 }
 
 func TestMapHelper(t *testing.T) {
@@ -177,6 +182,63 @@ func TestMapHelper(t *testing.T) {
 
 		if !ok && c.expectedError == nil {
 			t.Errorf("failed: %s\nexpected url to exist in cache", c.name)
+		}
+	}
+}
+
+func TestCatch(t *testing.T) {
+	cases := []struct {
+		name      string
+		ApiClient TestApiClient
+		input     []string
+		caught    bool
+		escaped   bool
+	}{
+		{
+			name:      "Catch pokemon",
+			ApiClient: TestApiClient{PokemonResponse: PokemonResponse{BaseExperience: 0}},
+			input:     []string{"pikachu"},
+			caught:    true,
+		},
+		{
+			name:      "Pokemon escapes",
+			ApiClient: TestApiClient{PokemonResponse: PokemonResponse{BaseExperience: 500}},
+			input:     []string{"pikachu"},
+			escaped:   true,
+		},
+	}
+
+	for _, c := range cases {
+		cfg := commandConfig{ApiClient: &c.ApiClient}
+
+		old := os.Stdout
+		r, w, _ := os.Pipe()
+		os.Stdout = w
+
+		err := commandCatch(&cfg, c.input)
+
+		w.Close()
+		os.Stdout = old
+
+		if err != nil {
+			t.Errorf("failed %s: unexpected error running catch: %v", c.name, err)
+		}
+
+		var buf bytes.Buffer
+		io.Copy(&buf, r)
+		got := buf.String()
+
+		pokemonName := c.input[0]
+		if !strings.Contains(got, pokemonName) {
+			t.Errorf("failed %s: expected stdout to contain %s, got: %s", c.name, pokemonName, got)
+		}
+
+		if c.caught && !strings.Contains(got, "caught") {
+			t.Errorf("failed %s: expected stdout to contain 'caught', got: %s", c.name, got)
+		}
+
+		if c.escaped && !strings.Contains(got, "escaped") {
+			t.Errorf("failed %s: expected stdout to contain 'escaped', got: %s", c.name, got)
 		}
 	}
 }

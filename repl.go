@@ -2,8 +2,10 @@ package main
 
 import (
 	"cmp"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"os"
 	"pokedex/internal/pokecache"
 	"slices"
@@ -89,6 +91,64 @@ func sortedCommands() []cliCommand {
 	return cmds
 }
 
+const (
+	POKEMON_CATCH_STATUS_CAUGHT  = "caught"
+	POKEMON_CATCH_STATUS_ESCAPED = "escaped"
+)
+
+// the higher the base experience the harder it should be to catch the pokemon
+// looking at some test data, easiest pokemon to catch (magikarp) base_experience = 40
+// hardest pokemon to catch (mewtwo) base_experience = 306
+// by using 400 base we come up with the following percentages for catchability
+// easiest = (400 - 40) / 400 ~= 90%
+// hardest = (400 - 306) / 400 ~= 24%
+func catchHelper(baseExperience int64) (string, error) {
+	var maxExperienceBase int64 = 400
+	randomVal, err := rand.Int(rand.Reader, big.NewInt(maxExperienceBase))
+
+	if err != nil {
+		return "", err
+	}
+
+	if randomVal.Int64() >= baseExperience  {
+		return POKEMON_CATCH_STATUS_CAUGHT, nil
+	}
+
+	return POKEMON_CATCH_STATUS_ESCAPED, nil
+}
+
+func commandCatch(cfg *commandConfig, args []string) error {
+	if len(args) < 1 {
+		return fmt.Errorf("error: need to provide name of pokemon to catch")
+	}
+
+	name := args[0]
+
+	pokemon, err := cfg.ApiClient.GetPokemon(name)
+
+	if err != nil {
+		return fmt.Errorf("error calling pokedex API: %w", err)
+	}
+
+	fmt.Printf("Throwing a Pokeball at %s...\n", name)
+
+	catchStatus, err := catchHelper(pokemon.BaseExperience)
+
+	if err != nil {
+		return fmt.Errorf("error calling catchHelper: %w", err)
+	}
+
+	if catchStatus == POKEMON_CATCH_STATUS_ESCAPED {
+		fmt.Printf("%s escaped!", name)
+	}
+
+	if catchStatus == POKEMON_CATCH_STATUS_CAUGHT {
+		fmt.Printf("%s was caught!", name)
+	}
+
+	return nil
+}
+
 func commandExit(cfg *commandConfig, args []string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
@@ -99,7 +159,7 @@ func commandExplore(cfg *commandConfig, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("need to provide a location to explore")
 	}
-	
+
 	location := args[0]
 
 	resp, err := cfg.ApiClient.GetLocationArea(location)
@@ -108,7 +168,7 @@ func commandExplore(cfg *commandConfig, args []string) error {
 		return fmt.Errorf("error getting location data: %w", err)
 	}
 
-	for _, encounter := range(resp.PokemonEncounters) {
+	for _, encounter := range resp.PokemonEncounters {
 		fmt.Println(encounter.Pokemon.Name)
 	}
 

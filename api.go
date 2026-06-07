@@ -17,6 +17,7 @@ var (
 type PokedexApi interface {
 	GetLocationAreas(LocationAreasRequest) (LocationAreasResponse, error)
 	GetLocationArea(string) (LocationAreaResponse, error)
+	GetPokemon(string) (PokemonResponse, error)
 }
 
 // Api Client
@@ -162,6 +163,43 @@ func (a *ApiClient) GetLocationArea(location string) (LocationAreaResponse, erro
 
 	if err != nil {
 		return LocationAreaResponse{}, fmt.Errorf("error unmarshalling data: %w", err)
+	}
+
+	return result, nil
+}
+
+type PokemonResponse struct {
+	Name           string `json:"name"`
+	BaseExperience int64  `json:"base_experience"`
+}
+
+func (a *ApiClient) GetPokemon(name string) (PokemonResponse, error) {
+	client := &http.Client{}
+	url := a.BaseUrl + "pokemon"
+
+	resp, err := client.Get(url)
+	defer resp.Body.Close()
+
+	if err != nil {
+		return PokemonResponse{}, fmt.Errorf("error getting pokemon %s: %w", name, err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return PokemonResponse{}, PokeDexServerError
+	}
+
+	data, err := io.ReadAll(resp.Body)
+
+	if err != nil {
+		return PokemonResponse{}, fmt.Errorf("error reading data: %w", err)
+	}
+
+	var result PokemonResponse
+
+	err = json.Unmarshal(data, &result)
+
+	if err != nil {
+		return PokemonResponse{}, fmt.Errorf("error unmarshaling data: %w", err)
 	}
 
 	return result, nil
