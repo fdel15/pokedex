@@ -37,6 +37,11 @@ var commands = map[string]cliCommand{
 		description: "Displays a help message",
 		sortOrder:   -1, // ensures it appears first in help command
 	},
+	"catch": {
+		name:        "catch",
+		description: "Try to catch a pokemon",
+		callback:    commandCatch,
+	},
 	"exit": {
 		name:        "exit",
 		description: "Exit the Pokedex",
@@ -139,11 +144,11 @@ func commandCatch(cfg *commandConfig, args []string) error {
 	}
 
 	if catchStatus == POKEMON_CATCH_STATUS_ESCAPED {
-		fmt.Printf("%s escaped!", name)
+		fmt.Printf("%s escaped!\n", name)
 	}
 
 	if catchStatus == POKEMON_CATCH_STATUS_CAUGHT {
-		fmt.Printf("%s was caught!", name)
+		fmt.Printf("%s was caught!\n", name)
 	}
 
 	return nil
