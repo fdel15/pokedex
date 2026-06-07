@@ -175,10 +175,9 @@ type PokemonResponse struct {
 
 func (a *ApiClient) GetPokemon(name string) (PokemonResponse, error) {
 	client := &http.Client{}
-	url := a.BaseUrl + "pokemon"
+	url := a.BaseUrl + "pokemon/" + name
 
 	resp, err := client.Get(url)
-	defer resp.Body.Close()
 
 	if err != nil {
 		return PokemonResponse{}, fmt.Errorf("error getting pokemon %s: %w", name, err)
@@ -188,6 +187,7 @@ func (a *ApiClient) GetPokemon(name string) (PokemonResponse, error) {
 		return PokemonResponse{}, PokeDexServerError
 	}
 
+	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)
 
 	if err != nil {
