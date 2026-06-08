@@ -13,6 +13,7 @@ func main() {
 	cfg := commandConfig{
 		ApiClient: NewApiClient(),
 		Cache:     pokecache.NewCache(5000 * time.Millisecond),
+		Pokedex: NewPokedex(),
 	}
 
 	for {

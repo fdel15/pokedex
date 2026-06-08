@@ -27,8 +27,39 @@ type cliCommand struct {
 type commandConfig struct {
 	ApiClient           PokedexApi
 	Cache               *pokecache.Cache
+	Pokedex             *Pokedex
 	prevLocationAreaUrl string
 	nextLocationAreaUrl string
+}
+
+type Pokedex struct {
+	Pokemon map[string]Pokemon
+}
+
+type Pokemon struct {
+	Data  PokemonResponse
+	Count int
+}
+
+func NewPokedex() *Pokedex {
+	return &Pokedex{Pokemon: make(map[string]Pokemon)}
+}
+
+func (p *Pokedex) Add(name string, val PokemonResponse) {
+	var count int = 1
+	pokemon, ok := p.Get(name)
+
+	if ok {
+		count = pokemon.Count + 1
+	}
+
+	p.Pokemon[name] = Pokemon{Data: val, Count: count}
+}
+
+func (p *Pokedex) Get(key string) (Pokemon, bool) {
+	val, ok := p.Pokemon[key]
+
+	return val, ok
 }
 
 var commands = map[string]cliCommand{
@@ -115,7 +146,7 @@ func catchHelper(baseExperience int64) (string, error) {
 		return "", err
 	}
 
-	if randomVal.Int64() >= baseExperience  {
+	if randomVal.Int64() >= baseExperience {
 		return POKEMON_CATCH_STATUS_CAUGHT, nil
 	}
 
@@ -129,15 +160,28 @@ func commandCatch(cfg *commandConfig, args []string) error {
 
 	name := args[0]
 
-	pokemon, err := cfg.ApiClient.GetPokemon(name)
+	var pokemonData PokemonResponse
 
-	if err != nil {
-		return fmt.Errorf("error calling pokedex API: %w", err)
+	pokemon, ok := cfg.Pokedex.Get(name)
+
+	if ok {
+		fmt.Printf("%s already exists in Pokedex!\n", name)
+		pokemonData = pokemon.Data
+	}
+
+	if !ok {
+		resp, err := cfg.ApiClient.GetPokemon(name)
+
+		if err != nil {
+			return fmt.Errorf("error calling pokedex API: %w", err)
+		}
+
+		pokemonData = resp
 	}
 
 	fmt.Printf("Throwing a Pokeball at %s...\n", name)
 
-	catchStatus, err := catchHelper(pokemon.BaseExperience)
+	catchStatus, err := catchHelper(pokemonData.BaseExperience)
 
 	if err != nil {
 		return fmt.Errorf("error calling catchHelper: %w", err)
@@ -149,6 +193,7 @@ func commandCatch(cfg *commandConfig, args []string) error {
 
 	if catchStatus == POKEMON_CATCH_STATUS_CAUGHT {
 		fmt.Printf("%s was caught!\n", name)
+		cfg.Pokedex.Add(name, pokemonData)
 	}
 
 	return nil

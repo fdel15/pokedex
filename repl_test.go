@@ -187,35 +187,52 @@ func TestMapHelper(t *testing.T) {
 }
 
 func TestCatch(t *testing.T) {
+
+	caughtPokemon := PokemonResponse{BaseExperience: 0}
+	escapedPokemon := PokemonResponse{BaseExperience: 500}
+
 	cases := []struct {
 		name      string
-		ApiClient TestApiClient
+		cfg       *commandConfig
 		input     []string
 		caught    bool
 		escaped   bool
+		inPokedex bool
 	}{
 		{
-			name:      "Catch pokemon",
-			ApiClient: TestApiClient{PokemonResponse: PokemonResponse{BaseExperience: 0}},
-			input:     []string{"pikachu"},
-			caught:    true,
+			name:   "Catch pokemon",
+			cfg:    &commandConfig{ApiClient: &TestApiClient{PokemonResponse: caughtPokemon}, Pokedex: NewPokedex()},
+			input:  []string{"pikachu"},
+			caught: true,
 		},
 		{
-			name:      "Pokemon escapes",
-			ApiClient: TestApiClient{PokemonResponse: PokemonResponse{BaseExperience: 500}},
+			name:    "Pokemon escapes",
+			cfg:     &commandConfig{ApiClient: &TestApiClient{PokemonResponse: escapedPokemon}, Pokedex: NewPokedex()},
+			input:   []string{"pikachu"},
+			escaped: true,
+		},
+		{
+			name:      "Pokemon exists in the cache",
+			cfg:       &commandConfig{Pokedex: NewPokedex()},
 			input:     []string{"pikachu"},
-			escaped:   true,
+			inPokedex: true,
 		},
 	}
 
 	for _, c := range cases {
-		cfg := commandConfig{ApiClient: &c.ApiClient}
+		cfg := c.cfg
+
+		pokemonName := c.input[0]
+
+		if c.inPokedex {
+			cfg.Pokedex.Add(pokemonName, caughtPokemon)
+		}
 
 		old := os.Stdout
 		r, w, _ := os.Pipe()
 		os.Stdout = w
 
-		err := commandCatch(&cfg, c.input)
+		err := commandCatch(cfg, c.input)
 
 		w.Close()
 		os.Stdout = old
@@ -228,13 +245,18 @@ func TestCatch(t *testing.T) {
 		io.Copy(&buf, r)
 		got := buf.String()
 
-		pokemonName := c.input[0]
 		if !strings.Contains(got, pokemonName) {
 			t.Errorf("failed %s: expected stdout to contain %s, got: %s", c.name, pokemonName, got)
 		}
 
-		if c.caught && !strings.Contains(got, "caught") {
-			t.Errorf("failed %s: expected stdout to contain 'caught', got: %s", c.name, got)
+		if c.caught || c.inPokedex {
+			if !strings.Contains(got, "caught") {
+				t.Errorf("failed %s: expected stdout to contain 'caught', got: %s", c.name, got)
+			}
+
+			if _, ok := cfg.Pokedex.Get(pokemonName); !ok {
+				t.Errorf("failed %s: expected cfg.Pokedex to containt %s", c.name, pokemonName)
+			}
 		}
 
 		if c.escaped && !strings.Contains(got, "escaped") {
