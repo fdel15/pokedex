@@ -98,6 +98,11 @@ var commands = map[string]cliCommand{
 		description: "Displays the names and locations of the previous 20 location areas in the Pokemon world.",
 		callback:    commandMapb,
 	},
+	"pokedex": {
+		name: "pokedex",
+		description: "Displays the names of all the Pokemon in your Pokedex",
+		callback: commandPokedex,
+	},
 }
 
 func runCommand(input string, args []string, cfg *commandConfig) error {
@@ -321,7 +326,7 @@ func commandPokedex(cfg *commandConfig, args []string) error {
 	fmt.Println("Your Pokedex:")
 
 	for _, p := range(pokemon) {
-		fmt.Printf("  -%s", p.Data.Name)
+		fmt.Printf("  -%s\n", p.Data.Name)
 	}
 	return nil
 }
