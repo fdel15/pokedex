@@ -309,3 +309,19 @@ func commandMapb(cfg *commandConfig, args []string) error {
 
 	return err
 }
+
+func commandPokedex(cfg *commandConfig, args []string) error {
+	pokemon := cfg.Pokedex.Pokemon
+
+	if len(pokemon) == 0 {
+		fmt.Println("You have no Pokemon in your Pokedex")
+		return nil
+	}
+
+	fmt.Println("Your Pokedex:")
+
+	for _, p := range(pokemon) {
+		fmt.Printf("  -%s", p.Data.Name)
+	}
+	return nil
+}

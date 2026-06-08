@@ -363,3 +363,58 @@ func TestInspect(t *testing.T) {
 		}
 	}
 }
+
+func TestPokedex(t *testing.T) {
+	stubbedNames := []string{"pikachu", "snortle", "charizard"}
+	stubbedPokedex := NewPokedex()
+
+	for _, n := range(stubbedNames) {
+		stubbedPokedex.Add(n, PokemonResponse{Name: n})
+	}
+
+	cases := []struct {
+		name string
+		cfg *commandConfig
+		expected []string
+	}{
+		{
+			name: "Pokedex with Pokemon",
+			cfg: &commandConfig{Pokedex: stubbedPokedex},
+			expected: stubbedNames,
+		},
+		{
+			name: "Empty Pokedex",
+			cfg: &commandConfig{Pokedex: NewPokedex()},
+			expected: []string{"You have no Pokemon in your Pokedex"},
+		},
+	}
+
+	for _, c := range(cases) {
+		cfg := c.cfg
+
+		old := os.Stdout
+		r, w, _ := os.Pipe()
+		os.Stdout = w
+		
+
+		err := commandPokedex(cfg, []string{})
+
+		w.Close()
+		os.Stdout = old
+
+		if err != nil {
+			t.Fatalf("failed %s:\nunexpected error calling pokedex command: %v", c.name, err)
+		}
+
+		var buf bytes.Buffer
+		io.Copy(&buf, r)
+		got := buf.String()
+		fmt.Println(got)
+
+		for _, name := range(c.expected) {
+			if !strings.Contains(got, name) {
+				t.Errorf("failed %s:\n expected stdout to have %s, got: %s", c.name, name, got)
+			}
+		}
+	}
+}
