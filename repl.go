@@ -236,6 +236,24 @@ func commandHelp(cfg *commandConfig, args []string) error {
 	return nil
 }
 
+func commandInspect(cfg *commandConfig, args []string) error {
+	if len(args) < 1 {
+		return fmt.Errorf("need to specify pokemon name to inspect")
+	}
+
+	pokemonName := args[0]
+
+	pokemon, ok := cfg.Pokedex.Get(pokemonName)
+
+	if !ok {
+		fmt.Println("you have not caught that pokemon")
+		return nil
+	}
+
+	fmt.Println(pokemon.Data.String())
+	return nil
+}
+
 func mapHelper(cfg *commandConfig, url string) (LocationAreasResponse, error) {
 	var locationAreas LocationAreasResponse
 	var err error

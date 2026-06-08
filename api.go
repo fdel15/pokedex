@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 )
 
 // Errors
@@ -169,8 +170,49 @@ func (a *ApiClient) GetLocationArea(location string) (LocationAreaResponse, erro
 }
 
 type PokemonResponse struct {
-	Name           string `json:"name"`
-	BaseExperience int64  `json:"base_experience"`
+	Name           string        `json:"name"`
+	BaseExperience int64         `json:"base_experience"`
+	Height         int           `json:"height"`
+	Weight         int           `json:"weight"`
+	Stats          []PokemonStat `json:"stats"`
+	Types          []PokemonType `json:"types"`
+}
+
+type PokemonStat struct {
+	BaseStat int
+	Effort   int
+	Stat     NamedApiResource
+}
+
+type PokemonType struct {
+	Slot int
+	Type NamedApiResource
+}
+
+func (pr *PokemonResponse) String() string {
+	var height, weight, stats, types string
+
+	height = fmt.Sprintf("Height: %d\n", pr.Height)
+	weight = fmt.Sprintf("Weight: %d\n", pr.Weight)
+
+	stats = "Stats:\n"
+	for _, stat := range pr.Stats {
+		stats += fmt.Sprintf("    -%s: %d\n", stat.Stat.Name, stat.BaseStat)
+	}
+
+	types = "Types:\n"
+	for _, t := range pr.Types {
+		types += fmt.Sprintf("    - %s\n", t.Type.Name)
+	}
+
+	var b strings.Builder
+
+	b.WriteString(height)
+	b.WriteString(weight)
+	b.WriteString(stats)
+	b.WriteString(types)
+
+	return b.String()
 }
 
 func (a *ApiClient) GetPokemon(name string) (PokemonResponse, error) {

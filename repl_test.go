@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"pokedex/internal/pokecache"
@@ -261,6 +262,104 @@ func TestCatch(t *testing.T) {
 
 		if c.escaped && !strings.Contains(got, "escaped") {
 			t.Errorf("failed %s: expected stdout to contain 'escaped', got: %s", c.name, got)
+		}
+	}
+}
+
+func TestInspect(t *testing.T) {
+	stubbed_pokemon_data := PokemonResponse{
+		Name:           "Pikachu",
+		BaseExperience: 100,
+		Height:         15,
+		Weight:         25,
+		Stats: []PokemonStat{
+			{BaseStat: 1, Effort: 1, Stat: NamedApiResource{Name: "stat-1"}},
+			{BaseStat: 2, Effort: 2, Stat: NamedApiResource{Name: "stat-2"}},
+			{BaseStat: 3, Effort: 3, Stat: NamedApiResource{Name: "stat-3"}},
+		},
+		Types: []PokemonType{
+			{Slot: 1, Type: NamedApiResource{Name: "type-1"}},
+			{Slot: 2, Type: NamedApiResource{Name: "type-2"}},
+			{Slot: 3, Type: NamedApiResource{Name: "type-3"}},
+		},
+	}
+	cases := []struct {
+		name      string
+		input     []string
+		cfg       *commandConfig
+		inPokedex bool
+		expected  Pokemon
+	}{
+		{
+			name:      "Pokemon exists in pokedex",
+			input:     []string{"pikachu"},
+			cfg:       &commandConfig{Pokedex: NewPokedex()},
+			inPokedex: true,
+			expected:  Pokemon{Data: stubbed_pokemon_data},
+		},
+		{
+			name:     "Pokemon does not exist in pokedex",
+			input:    []string{"pikachu"},
+			cfg:      &commandConfig{Pokedex: NewPokedex()},
+			expected: Pokemon{},
+		},
+	}
+
+	for _, c := range cases {
+		cfg := c.cfg
+
+		if c.inPokedex {
+			name := c.input[0]
+			cfg.Pokedex.Add(name, c.expected.Data)
+		}
+
+		old := os.Stdout
+		r, w, _ := os.Pipe()
+		os.Stdout = w
+
+		err := commandInspect(cfg, c.input)
+
+		if err != nil {
+			t.Fatalf("failed %s:\n unexpected error calling inspect command: %v", c.name, err)
+		}
+
+		w.Close()
+		os.Stdout = old
+
+		var buf bytes.Buffer
+		io.Copy(&buf, r)
+		output := buf.String()
+
+		if !c.inPokedex {
+			if !strings.Contains(output, "you have not caught that pokemon") {
+				t.Errorf("failed %s:\n expected message that pokemon has not been caught, got: %s", c.name, output)
+			}
+		}
+
+		if c.inPokedex {
+			height := fmt.Sprintf("Height: %d", c.expected.Data.Height)
+			if !strings.Contains(output, height) {
+				t.Errorf("failed %s:\n expected output to contain %s, got: %s", c.name, height, output)
+			}
+
+			weight := fmt.Sprintf("Weight: %d", c.expected.Data.Weight)
+			if !strings.Contains(output, weight) {
+				t.Errorf("failed %s:\n expected output to contain %s, got: %s", c.name, weight, output)
+			}
+
+			for _, stat := range c.expected.Data.Stats {
+				substr := fmt.Sprintf("-%s: %d", stat.Stat.Name, stat.BaseStat)
+				if !strings.Contains(output, substr) {
+					t.Errorf("failed %s:\n expected output to contain %s, got: %s", c.name, substr, output)
+				}
+			}
+
+			for _, typ := range c.expected.Data.Types {
+				substr := fmt.Sprintf("- %s", typ.Type.Name)
+				if !strings.Contains(output, substr) {
+					t.Errorf("failed %s:\n expected output to contain %s, got: %s", c.name, substr, output)
+				}
+			}
 		}
 	}
 }
