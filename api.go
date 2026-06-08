@@ -179,9 +179,9 @@ type PokemonResponse struct {
 }
 
 type PokemonStat struct {
-	BaseStat int
-	Effort   int
-	Stat     NamedApiResource
+	BaseStat int              `json:"base_stat"`
+	Effort   int              `json:"effort"`
+	Stat     NamedApiResource `json:"stat"`
 }
 
 type PokemonType struct {
