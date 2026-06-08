@@ -83,6 +83,11 @@ var commands = map[string]cliCommand{
 		description: "List all Pokemon in an area",
 		callback:    commandExplore,
 	},
+	"inspect": {
+		name:        "inspect",
+		description: "View stats of pokemon you have caught",
+		callback:    commandInspect,
+	},
 	"map": {
 		name:        "map",
 		description: "Displays the names and locations of the next 20 location areas in the Pokemon world.",
